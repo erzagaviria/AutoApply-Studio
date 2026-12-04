@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AutoApply Studio | Review CV ATS & Cover Letter dengan Agentic AI</title>
+  <meta name="description" content="Audit CV 5 poin dan Cover Letter yang dipersonalisasi, dikirim otomatis ke Gmail. Didukung n8n dan Google Gemini.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%234f46e5'/><path d='M9 7h10l5 5v13H9z' fill='white'/><path d='M12 16h9M12 20h7' stroke='%234f46e5' stroke-width='2'/></svg>">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Play CDN: praktis untuk prototipe. Untuk produksi, gunakan Tailwind CLI. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] } } }
+    };
+  </script>
+
+  <style type="text/tailwindcss">
+    @layer components {
+      .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl font-bold transition duration-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-300; }
+      .btn-primary { @apply btn bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/25 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/40; }
+      .btn-secondary { @apply btn border border-slate-300 bg-white text-slate-800 hover:-translate-y-0.5 hover:border-indigo-400 hover:text-indigo-700; }
+      .card { @apply rounded-2xl border border-slate-200 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-100; }
+      .eyebrow { @apply text-sm font-bold uppercase tracking-widest text-indigo-600; }
+      .title { @apply mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl; }
+    }
+  </style>
+  <style>
+    section[id] { scroll-margin-top: 5rem; }
+    @keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+    .float { animation: float 6s ease-in-out infinite; }
+    dialog::backdrop { background: rgba(15,23,42,.65); backdrop-filter: blur(4px); }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto !important; }
+      .float { animation: none; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 font-sans text-slate-600 antialiased">
+
+  <!-- ===== NAVBAR ===== -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur">
+    <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+      <a href="#beranda" class="flex items-center gap-2 text-lg font-extrabold text-slate-900">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 3H6a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2v-6M8 9h4M8 13h7M8 17h5M18 2l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/>
+          </svg>
+        </span>
+        <span>AutoApply <span class="text-indigo-600">Studio</span></span>
+      </a>
+
+      <div class="hidden items-center gap-8 text-sm font-semibold md:flex">
+        <a href="#fitur" class="hover:text-indigo-600">Fitur</a>
+        <a href="#cara-kerja" class="hover:text-indigo-600">Cara Kerja</a>
+        <a href="#testimoni" class="hover:text-indigo-600">Testimoni</a>
+        <a href="#harga" class="hover:text-indigo-600">Harga</a>
+        <a href="#faq" class="hover:text-indigo-600">FAQ</a>
+        <a data-form-link href="#order" class="btn-primary px-5 py-2.5">Mulai Review CV</a>
+      </div>
+
+      <button id="menu-btn" type="button" class="rounded-lg p-2 text-slate-800 md:hidden" aria-label="Buka menu" aria-expanded="false" aria-controls="mobile-menu">
+        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </nav>
+
+    <div id="mobile-menu" class="hidden border-t border-slate-200 bg-white px-4 py-4 md:hidden">
+      <div class="flex flex-col gap-1 font-semibold">
+        <a href="#fitur" class="rounded-lg px-3 py-2 hover:bg-indigo-50">Fitur</a>
+        <a href="#cara-kerja" class="rounded-lg px-3 py-2 hover:bg-indigo-50">Cara Kerja</a>
+        <a href="#testimoni" class="rounded-lg px-3 py-2 hover:bg-indigo-50">Testimoni</a>
+        <a href="#harga" class="rounded-lg px-3 py-2 hover:bg-indigo-50">Harga</a>
+        <a href="#faq" class="rounded-lg px-3 py-2 hover:bg-indigo-50">FAQ</a>
+        <a data-form-link href="#order" class="btn-primary mt-2 px-5 py-3">Mulai Review CV</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== HERO ===== -->
+    <section id="beranda" class="relative overflow-hidden">
+      <div class="pointer-events-none absolute -top-32 right-0 h-96 w-96 rounded-full bg-violet-300/40 blur-3xl"></div>
+      <div class="pointer-events-none absolute left-0 top-40 h-80 w-80 rounded-full bg-indigo-300/30 blur-3xl"></div>
+
+      <div class="relative mx-auto grid max-w-6xl items-center gap-14 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
+        <div>
+          <span class="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-4 py-1.5 text-xs font-bold text-indigo-700">
+            ✨ Untuk Pencari Kerja &amp; Fresh Graduate
+          </span>
+          <h1 class="mt-6 text-4xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl">
+            Lolos Seleksi ATS &amp; Dapatkan
+            <span class="bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Cover Letter Profesional</span>
+            dalam 60 Detik.
+          </h1>
+          <p class="mt-6 max-w-xl text-lg leading-relaxed">
+            Didukung Agentic AI cerdas yang mengaudit CV kamu secara mendalam dan menyusun surat lamaran kerja yang dipersonalisasi langsung ke perusahaan tujuan.
+          </p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <button type="button" data-open="order-modal" class="btn-primary px-7 py-4">Pesan Review Sekarang →</button>
+            <button type="button" data-open="sample-modal" class="btn-secondary px-7 py-4">Lihat Contoh Hasil</button>
+          </div>
+          <p class="mt-5 text-sm text-slate-500">Rp 15.000 per proses · Hasil dikirim ke email kamu · Tidak menjamin kelulusan seleksi</p>
+        </div>
+
+        <!-- Mockup pratinjau (data fiktif) -->
+        <div class="relative mx-auto w-full max-w-md pb-36" aria-label="Contoh pratinjau hasil">
+          <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl shadow-indigo-200/60">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-slate-400">CONTOH HASIL AUDIT</p>
+                <p class="font-bold text-slate-900">Data Analyst · PT Contoh Nusantara</p>
+              </div>
+              <div class="grid h-16 w-16 shrink-0 place-items-center rounded-full" style="background:conic-gradient(#4f46e5 78%, #e2e8f0 0)">
+                <div class="grid h-12 w-12 place-items-center rounded-full bg-white text-lg font-extrabold text-slate-900">78</div>
+              </div>
+            </div>
+            <ul class="mt-5 space-y-3 text-sm">
+              <li class="flex justify-between rounded-xl bg-emerald-50 px-4 py-2.5"><span>Kata kunci posisi</span><b class="text-emerald-700">Baik</b></li>
+              <li class="flex justify-between rounded-xl bg-emerald-50 px-4 py-2.5"><span>Struktur &amp; format ATS</span><b class="text-emerald-700">Baik</b></li>
+              <li class="flex justify-between rounded-xl bg-amber-50 px-4 py-2.5"><span>Pencapaian terukur</span><b class="text-amber-700">Perbaiki</b></li>
+              <li class="flex justify-between rounded-xl bg-amber-50 px-4 py-2.5"><span>Ringkasan profil</span><b class="text-amber-700">Perbaiki</b></li>
+              <li class="flex justify-between rounded-xl bg-emerald-50 px-4 py-2.5"><span>Relevansi skill</span><b class="text-emerald-700">Baik</b></li>
+            </ul>
+          </div>
+          <div class="float absolute bottom-0 right-0 w-4/5 rounded-2xl border border-indigo-100 bg-white p-5 shadow-2xl sm:-right-4">
+            <p class="text-xs font-bold text-indigo-600">✉ DRAF COVER LETTER</p>
+            <p class="mt-2 text-sm text-slate-700">Yth. Tim Rekrutmen PT Contoh Nusantara, saya tertarik melamar posisi Data Analyst…</p>
+            <div class="mt-3 space-y-2"><div class="h-2 rounded bg-slate-100"></div><div class="h-2 w-2/3 rounded bg-slate-100"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== METRIK LAYANAN ===== -->
+    <section aria-label="Ringkasan layanan" class="border-y border-slate-200 bg-white py-10">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div class="rounded-2xl bg-slate-50 p-5 text-center transition duration-300 hover:-translate-y-1">
+            <dt class="text-2xl font-extrabold text-indigo-600 sm:text-4xl">5 Poin</dt>
+            <dd class="mt-2 text-sm font-semibold">Audit CV ATS yang konkret</dd>
+          </div>
+          <div class="rounded-2xl bg-slate-50 p-5 text-center transition duration-300 hover:-translate-y-1">
+            <dt class="text-2xl font-extrabold text-indigo-600 sm:text-4xl">1</dt>
+            <dd class="mt-2 text-sm font-semibold">Cover Letter khusus per pesanan</dd>
+          </div>
+          <div class="rounded-2xl bg-slate-50 p-5 text-center transition duration-300 hover:-translate-y-1">
+            <dt class="text-2xl font-extrabold text-indigo-600 sm:text-4xl">&lt; 2 Menit</dt>
+            <dd class="mt-2 text-sm font-semibold">Estimasi waktu pengiriman ke Gmail</dd>
+          </div>
+          <div class="rounded-2xl bg-slate-50 p-5 text-center transition duration-300 hover:-translate-y-1">
+            <dt class="text-2xl font-extrabold text-indigo-600 sm:text-4xl">24/7</dt>
+            <dd class="mt-2 text-sm font-semibold">Pemrosesan otomatis</dd>
+          </div>
+        </dl>
+        <p class="mt-8 text-center text-sm font-semibold text-slate-500">Teknologi di balik layanan kami:</p>
+        <p class="mt-3 flex flex-wrap justify-center gap-x-10 gap-y-2 text-xl font-extrabold text-slate-400">
+          <span>n8n</span><span>Google Gemini</span><span>Gmail</span><span>Google Forms</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ===== CARA KERJA ===== -->
+    <section id="cara-kerja" class="bg-white py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="text-center">
+          <p class="eyebrow">Cara Kerja</p>
+          <h2 class="title">3 Langkah Mudah</h2>
+        </div>
+        <ol class="mt-12 grid gap-6 md:grid-cols-3">
+          <li class="card">
+            <span class="grid h-12 w-12 place-items-center rounded-xl bg-indigo-600 text-lg font-extrabold text-white">1</span>
+            <h3 class="mt-5 text-lg font-bold text-slate-900">Isi Form &amp; Tempel Teks CV</h3>
+            <p class="mt-2">Masukkan posisi yang dilamar, perusahaan tujuan, dan isi CV kamu, lalu sertakan link bukti pembayaran.</p>
+          </li>
+          <li class="card">
+            <span class="grid h-12 w-12 place-items-center rounded-xl bg-indigo-600 text-lg font-extrabold text-white">2</span>
+            <h3 class="mt-5 text-lg font-bold text-slate-900">Diproses Otomatis oleh Agentic AI</h3>
+            <p class="mt-2">Sistem AI menganalisis kecocokan ATS dan merancang Cover Letter khusus.</p>
+          </li>
+          <li class="card">
+            <span class="grid h-12 w-12 place-items-center rounded-xl bg-indigo-600 text-lg font-extrabold text-white">3</span>
+            <h3 class="mt-5 text-lg font-bold text-slate-900">Hasil Terkirim Otomatis ke Gmail</h3>
+            <p class="mt-2">Audit CV 5 poin + draf Cover Letter siap kirim langsung masuk ke inbox dalam 1 menit.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ===== FITUR ===== -->
+    <section id="fitur" class="py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="text-center">
+          <p class="eyebrow">Fitur Unggulan</p>
+          <h2 class="title">Siapkan lamaran dengan lebih percaya diri</h2>
+        </div>
+        <div class="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <article class="card">
+            <div class="text-3xl" aria-hidden="true">🎯</div>
+            <h3 class="mt-4 font-bold text-slate-900">Audit ATS 5 Poin Konkret</h3>
+            <p class="mt-2 text-sm leading-relaxed">Lima masukan spesifik tentang bagian CV yang perlu diperkuat.</p>
+          </article>
+          <article class="card">
+            <div class="text-3xl" aria-hidden="true">✍️</div>
+            <h3 class="mt-4 font-bold text-slate-900">Cover Letter Dipersonalisasi per Perusahaan</h3>
+            <p class="mt-2 text-sm leading-relaxed">Disusun berdasarkan posisi, perusahaan tujuan, dan pengalaman kamu.</p>
+          </article>
+          <article class="card">
+            <div class="text-3xl" aria-hidden="true">⚡</div>
+            <h3 class="mt-4 font-bold text-slate-900">Otomatisasi Tanpa Antre</h3>
+            <p class="mt-2 text-sm leading-relaxed">Proses 24/7 secara real-time, hasil dikirim melalui Gmail.</p>
+          </article>
+          <article class="card">
+            <div class="text-3xl" aria-hidden="true">📄</div>
+            <h3 class="mt-4 font-bold text-slate-900">Format Rapi Siap Pakai</h3>
+            <p class="mt-2 text-sm leading-relaxed">Mudah dibaca, disalin, dan disesuaikan sebelum kamu kirim.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== TESTIMONI ===== -->
+    <section id="testimoni" class="py-20">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="text-center">
+          <p class="eyebrow">Testimoni</p>
+          <h2 class="title">Cerita Pengguna</h2>
+        </div>
+        <div id="testimonial-grid" class="mt-12 hidden gap-6 md:grid-cols-3"></div>
+        <div id="testimonial-empty" class="mx-auto mt-10 max-w-xl rounded-2xl border-2 border-dashed border-indigo-200 bg-white p-8 text-center">
+          <p class="font-bold text-slate-900">Belum ada testimoni yang ditampilkan.</p>
+          <p class="mt-2">Coba layanannya dan bagikan pengalamanmu.</p>
+          <a data-form-link href="#order" class="btn-primary mt-6 px-6 py-3">Mulai Review CV</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== HARGA ===== -->
+    <section id="harga" class="bg-white py-20">
+      <div class="mx-auto max-w-md px-4 text-center">
+        <p class="eyebrow">Harga</p>
+        <h2 class="title">Satu paket, sekali bayar</h2>
+        <div class="mt-10 rounded-3xl bg-gradient-to-br from-indigo-500 to-violet-600 p-0.5 shadow-2xl shadow-indigo-200 transition duration-300 hover:-translate-y-1">
+          <div class="rounded-[22px] bg-white p-8 text-left">
+            <h3 class="text-xl font-extrabold text-slate-900">AutoApply Express</h3>
+            <p class="mt-4"><del class="mr-3 inline-block whitespace-nowrap text-xl font-semibold text-slate-400"><span class="sr-only">Harga normal </span>Rp 35.000</del><span class="whitespace-nowrap text-5xl font-extrabold text-slate-900">Rp 15.000</span></p>
+            <p class="mt-1 text-sm">/ Sekali Proses</p>
+            <ul class="mt-6 space-y-3 font-medium text-slate-700">
+              <li>✅ 5 Poin Audit CV ATS</li>
+              <li>✅ 1 Cover Letter Custom</li>
+              <li>✅ Pengiriman Otomatis ke Email &lt; 2 Menit</li>
+              <li>✅ Format Siap Kirim</li>
+            </ul>
+            <a data-form-link href="#order" class="btn-primary mt-8 w-full py-4 text-lg">Order Sekarang</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ORDER ===== -->
+    <section id="order" class="py-20">
+      <div class="mx-auto max-w-4xl px-4 sm:px-6">
+        <div class="rounded-3xl bg-slate-900 px-6 py-12 text-center text-slate-300 sm:px-12">
+          <h2 class="text-3xl font-extrabold text-white sm:text-4xl">Siap mengirim lamaran yang lebih kuat?</h2>
+          <p class="mx-auto mt-4 max-w-xl">Siapkan teks CV, posisi, nama perusahaan, email aktif, dan link bukti pembayaran (Google Drive / Imgur).</p>
+          <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <a data-form-link href="#order" class="btn bg-amber-400 px-8 py-4 text-lg text-slate-900 hover:-translate-y-0.5 hover:bg-amber-300">Mulai Review CV ↗</a>
+            <button id="embed-btn" type="button" aria-expanded="false" aria-controls="embed-box" class="btn border border-slate-600 px-8 py-4 text-white hover:bg-slate-800">Isi Form di Halaman Ini</button>
+          </div>
+        </div>
+        <div id="embed-box" class="mt-6 hidden overflow-hidden rounded-2xl border border-slate-200 bg-white">
+          <iframe id="form-frame" title="Form Pemesanan AutoApply Studio" class="h-[900px] w-full">Memuat formulir…</iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FAQ ===== -->
+    <section id="faq" class="bg-white py-20">
+      <div class="mx-auto max-w-3xl px-4 sm:px-6">
+        <div class="text-center">
+          <p class="eyebrow">FAQ</p>
+          <h2 class="title">Pertanyaan Umum</h2>
+        </div>
+        <div class="mt-10 space-y-3">
+          <div class="rounded-2xl border border-slate-200">
+            <h3><button type="button" class="faq-btn flex w-full items-center justify-between gap-4 p-5 text-left font-bold text-slate-900" aria-expanded="false" aria-controls="a1">Berapa lama hasilnya dikirim?<span class="text-2xl text-indigo-600 transition-transform">+</span></button></h3>
+            <div id="a1" class="hidden px-5 pb-5">Proses otomatis umumnya selesai dalam 1–2 menit setelah form terkirim. Waktu dapat lebih lama jika ada antrean atau gangguan layanan. Cek juga folder Spam atau Promosi.</div>
+          </div>
+          <div class="rounded-2xl border border-slate-200">
+            <h3><button type="button" class="faq-btn flex w-full items-center justify-between gap-4 p-5 text-left font-bold text-slate-900" aria-expanded="false" aria-controls="a2">Bagaimana data CV saya diproses?<span class="text-2xl text-indigo-600 transition-transform">+</span></button></h3>
+            <div id="a2" class="hidden px-5 pb-5">Data dikirim melalui Google Forms, diproses dengan alur otomatisasi n8n dan Google Gemini, lalu hasilnya dikirim ke email kamu. Sebaiknya jangan cantumkan NIK, nomor rekening, atau data sensitif lain di teks CV.</div>
+          </div>
+          <div class="rounded-2xl border border-slate-200">
+            <h3><button type="button" class="faq-btn flex w-full items-center justify-between gap-4 p-5 text-left font-bold text-slate-900" aria-expanded="false" aria-controls="a3">Apa metode pembayarannya?<span class="text-2xl text-indigo-600 transition-transform">+</span></button></h3>
+            <div id="a3" class="hidden px-5 pb-5"><!-- TODO: isi metode dan nomor tujuan resmi -->Tujuan pembayaran belum dicantumkan di halaman ini. Jangan transfer sebelum informasi resminya tersedia.</div>
+          </div>
+          <div class="rounded-2xl border border-slate-200">
+            <h3><button type="button" class="faq-btn flex w-full items-center justify-between gap-4 p-5 text-left font-bold text-slate-900" aria-expanded="false" aria-controls="a4">Bagaimana cara memesan?<span class="text-2xl text-indigo-600 transition-transform">+</span></button></h3>
+            <div id="a4" class="hidden px-5 pb-5">Bayar ke tujuan resmi, unggah bukti ke Google Drive atau Imgur, lalu klik "Order Sekarang". Isi nama, email aktif, posisi, perusahaan tujuan, teks CV, dan link bukti bayar. Hasil dikirim ke email kamu.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="bg-slate-900 py-10 text-sm text-slate-400">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 sm:px-6 md:flex-row">
+      <p class="text-center">© <span id="year">2026</span> AutoApply Studio - Powered by Agentic AI Automation</p>
+      <div class="flex gap-6">
+        <a href="#fitur" class="hover:text-white">Fitur</a>
+        <a href="#harga" class="hover:text-white">Harga</a>
+        <a href="#faq" class="hover:text-white">FAQ</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===== MODAL ORDER ===== -->
+  <dialog id="order-modal" class="w-[92vw] max-w-lg rounded-3xl p-0" aria-labelledby="order-title">
+    <div class="p-6 sm:p-8">
+      <h2 id="order-title" class="text-2xl font-extrabold text-slate-900">Cara memesan</h2>
+      <ol class="mt-4 list-decimal space-y-2 pl-5 text-slate-600">
+        <li>Lakukan pembayaran Rp 15.000.</li>
+        <li>Unggah bukti bayar ke Google Drive atau Imgur. Pastikan link bisa dibuka.</li>
+        <li>Isi nama, email aktif, posisi, perusahaan, dan teks CV di form.</li>
+        <li>Tempel link bukti bayar, kirim, lalu cek email kamu.</li>
+      </ol>
+      <!-- TODO: tambahkan nomor rekening / e-wallet / QRIS resmi di sini -->
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+        <a data-form-link href="#order" class="btn-primary flex-1 py-3">Buka Google Form ↗</a>
+        <button type="button" data-close class="btn-secondary px-6 py-3">Tutup</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===== MODAL CONTOH ===== -->
+  <dialog id="sample-modal" class="w-[92vw] max-w-2xl rounded-3xl p-0" aria-labelledby="sample-title">
+    <div class="p-6 text-slate-600 sm:p-8">
+      <h2 id="sample-title" class="text-2xl font-extrabold text-slate-900">Contoh Hasil</h2>
+      <p class="mt-1 text-sm text-slate-500">Ilustrasi dengan nama dan data fiktif.</p>
+      <h3 class="mt-5 font-bold text-slate-900">Audit CV 5 Poin</h3>
+      <ol class="mt-2 list-decimal space-y-2 pl-5 text-sm">
+        <li><b>Kata kunci:</b> SQL dan dashboard sudah ada. Tambahkan "data cleaning" jika memang kamu kuasai.</li>
+        <li><b>Format:</b> Gunakan satu kolom dan judul bagian yang standar.</li>
+        <li><b>Pencapaian:</b> Sertakan angka nyata, misalnya waktu yang berhasil dihemat.</li>
+        <li><b>Ringkasan:</b> Sebutkan posisi target di kalimat pertama.</li>
+        <li><b>Skill:</b> Dahulukan skill yang paling relevan dengan lowongan.</li>
+      </ol>
+      <h3 class="mt-5 font-bold text-slate-900">Draf Cover Letter</h3>
+      <div class="mt-2 space-y-3 rounded-2xl bg-slate-50 p-5 text-sm leading-relaxed">
+        <p>Yth. Tim Rekrutmen PT Contoh Nusantara,</p>
+        <p>Saya tertarik melamar posisi Data Analyst. Pengalaman saya mengolah data dengan SQL dan menyusun dashboard sejalan dengan kebutuhan peran ini.</p>
+        <p>Saya berharap dapat mendiskusikan kontribusi saya dalam sesi wawancara.</p>
+        <p>Hormat saya,<br>Dina (nama contoh)</p>
+      </div>
+      <div class="mt-6 flex flex-col gap-3 sm:flex-row">
+        <a data-form-link href="#order" class="btn-primary flex-1 py-3">Order Sekarang ↗</a>
+        <button type="button" data-close class="btn-secondary px-6 py-3">Tutup</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // Ganti link form cukup di satu tempat ini
+    const FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSc9vilRMrbCtqDN_ppjQADDoBkZbxQ3uR3BVf3fWxwzOu8Ddw/viewform?usp=sharing&ouid=108690672761966762566';
+    const EMBED_URL = FORM_URL.split('?')[0] + '?embedded=true';
+
+    document.querySelectorAll('[data-form-link]').forEach(link => {
+      link.href = FORM_URL;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    });
+
+// Data Testimoni Pelanggan AutoApply Studio (Carousel 3 Kolom 1 Baris Looping)
+    const TESTIMONIALS = [
+      { nama: 'r**** p******', status: 'Lolos Interview Network Engineer', kutipan: 'Awalnya CV sering mental di tahap screening. Setelah ikut 5 poin perbaikan ATS dari AutoApply Studio, minggu depannya langsung dipanggil interview user!', rating: 5 },
+      { nama: 'n**** p****', status: 'Diterima Management Trainee', kutipan: 'Prosesnya cepet banget, nggak nyampe 2 menit email udah masuk. Cover letter-nya natural dan beneran nyesuain sama posisi yang dilamar.', rating: 5 },
+      { nama: 'd**** a***', status: 'Lolos Tahap HR Data Analyst', kutipan: 'Sebagai fresh graduate bingung cara nulis pengalaman magang biar dilirik HR. Saran perbaikan keyword ATS-nya daging semua, sangat membantu!', rating: 5 },
+      { nama: 'f**** r*******', status: 'Diterima Junior Cloud Engineer', kutipan: 'Tampilan hasil audit di email rapi banget, gampang dibaca dan langsung bisa dipraktikkin ke CV. Worth it banget buat persiapan lamar kerja.', rating: 5 },
+      { nama: 's*** a******', status: 'Lolos Interview UI/UX Designer', kutipan: 'Suka banget sama draft cover letter-nya, bahasanya profesional tapi nggak kaku kayak template pasaran. Bikin makin pede pas kirim lamaran.', rating: 5 },
+      { nama: 'm******* s******', status: 'Diterima IT Support Specialist', kutipan: 'Harganya terjangkau banget tapi analisis AI-nya tajam. Bagian yang kurang di CV langsung ketahuan dan dikasih contoh kalimat perbaikannya.', rating: 4 },
+      { nama: 'a**** f*****', status: 'Lolos Interview Cybersecurity Analyst', kutipan: 'Keyword teknis yang disarankan beneran relevan sama kebutuhan industri sekarang. Setelah revisi CV, rasio panggilan interview naik drastis.', rating: 5 },
+      { nama: 'l**** r***', status: 'Diterima Digital Marketing Executive', kutipan: 'Praktis pol! Tinggal isi form, tunggu sebentar, langsung dapet audit lengkap sama surat lamaran siap kirim di Gmail.', rating: 5 },
+      { nama: 'b**** z***', status: 'Lolos Tahap User Backend Developer', kutipan: 'Penjelasan kenapa poin tertentu di CV harus diubah sangat masuk akal dari sudut pandang rekruter. Sangat direkomendasikan buat jobseeker.', rating: 5 },
+      { nama: 'r***** t******', status: 'Diterima Business Development', kutipan: 'Bantu banget hemat waktu pas lagi ngejar banyak lowongan. Nggak perlu pusing mikirin struktur cover letter dari nol lagi.', rating: 4 },
+      { nama: 'i***** f********', status: 'Lolos Interview Telecommunications Engineer', kutipan: 'Pengalaman proyek kuliah yang tadinya kelihatan biasa aja jadi terhighlight dengan baik setelah ikut saran penyusunan kalimat dari audit CV-nya.', rating: 5 },
+      { nama: 'a**** h******', status: 'Diterima Financial Analyst', kutipan: 'Hasil review-nya objektif dan to the point. Nggak cuma muji, tapi beneran ngasih tahu bagian mana yang bikin CV susah kebaca sistem ATS.', rating: 5 },
+      { nama: 'd**** p****', status: 'Lolos Tahap Akhir Supply Chain', kutipan: 'Fast response banget sistem otomatisnya. Tengah malam ngisi form pun tetep langsung diproses dan masuk ke inbox dalam hitungan detik.', rating: 5 },
+      { nama: 'h**** m*******', status: 'Diterima Product Operations', kutipan: 'Cover letter-nya berhasil ngerangkum pengalaman organisasi sama magang jadi satu cerita yang nyambung sama posisi tujuan. Keren banget!', rating: 5 },
+      { nama: 'z*** b***********', status: 'Lolos Interview System Administrator', kutipan: 'Awalnya ragu karena otomatis, ternyata hasil auditnya detail banget sampai ke pemilihan kata kerja aktif yang lebih menjual di mata HR.', rating: 4 },
+      { nama: 'm****** r******', status: 'Diterima Software Quality Assurance', kutipan: 'Sudah coba beberapa tools review CV, tapi ini yang paling pas konteksnya buat standar rekrutmen perusahaan di Indonesia maupun multinasional.', rating: 5 },
+      { nama: 'a******* r*******', status: 'Lolos Interview Project Control', kutipan: 'Sangat terbantu pas lagi transisi karier. AI-nya pinter banget nemuin irisan skill lama yang relevan buat ditonjolin di posisi baru.', rating: 5 },
+      { nama: 'n***** k******', status: 'Diterima HR Recruitment Staff', kutipan: 'Sebagai orang HR, struktur audit 5 poinnya memang sesuai sama apa yang biasa dicari rekruter pas screening ratusan CV tiap hari.', rating: 5 },
+      { nama: 'r**** r****', status: 'Lolos Tahap HR DevOps Engineer', kutipan: 'Format emailnya bersih tanpa ribet, tinggal copy-paste bagian cover letter-nya dan sesuaikan sedikit tanggal sama nama HRD-nya.', rating: 4 },
+      { nama: 'l***** l******', status: 'Diterima Account Executive', kutipan: 'Alhamdulillah setelah 2 minggu pakai CV hasil revisi dari saran AutoApply Studio, akhirnya dapet offering letter pertama!', rating: 5 },
+      { nama: 'b**** r******', status: 'Lolos Interview Fiber Optic Planner', kutipan: 'Detail teknis di CV jadi jauh lebih terstruktur dan fokus ke pencapaian hasil, bukan cuma daftar jobdesk harian aja.', rating: 5 },
+      { nama: 'r***** r******', status: 'Diterima General Affairs Officer', kutipan: 'Solusi sat-set buat yang lagi butuh review CV mendadak sebelum deadline penutupan lowongan. Hasilnya memuaskan banget.', rating: 5 },
+      { nama: 'i****** a****', status: 'Lolos Interview SOC Analyst', kutipan: 'Saran pengelompokan hard skills dan sertifikasi bikin CV kelihatan jauh lebih profesional dan enak dilihat sekilas.', rating: 5 },
+      { nama: 'a**** f*****', status: 'Diterima Content Strategist', kutipan: 'Gaya bahasa cover letter-nya sopan, percaya diri, dan nggak bertele-tele. Pas banget buat dikirim via email maupun portal karir.', rating: 4 },
+      { nama: 'e*** n******', status: 'Lolos Tahap User IT Security', kutipan: 'Beneran ngebantu ngerapiin profil CV yang tadinya terlalu umum jadi lebih tajam dan spesifik sesuai posisi yang dilamar. Mantap!', rating: 5 }
+    ];
+
+    if (TESTIMONIALS.length) {
+      const grid = document.getElementById('testimonial-grid');
+      const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+
+      // Bungkus ulang container menjadi slider 1 baris 3 kolom dengan tombol navigasi
+      const wrapper = el('div', 'relative mt-10', '');
+      const viewport = el('div', 'overflow-hidden py-2', '');
+      const track = el('div', 'flex transition-transform duration-500 ease-out', '');
+      track.style.gap = '1.5rem';
+
+      const prevBtn = el('button', 'absolute -left-3 md:-left-5 top-1/2 -translate-y-1/2 z-10 grid h-11 w-11 place-items-center rounded-full bg-white border border-slate-200 shadow-lg text-slate-700 hover:bg-indigo-600 hover:text-white transition cursor-pointer text-xl font-bold', '‹');
+      prevBtn.type = 'button';
+      prevBtn.setAttribute('aria-label', 'Testimoni sebelumnya');
+
+      const nextBtn = el('button', 'absolute -right-3 md:-right-5 top-1/2 -translate-y-1/2 z-10 grid h-11 w-11 place-items-center rounded-full bg-white border border-slate-200 shadow-lg text-slate-700 hover:bg-indigo-600 hover:text-white transition cursor-pointer text-xl font-bold', '›');
+      nextBtn.type = 'button';
+      nextBtn.setAttribute('aria-label', 'Testimoni berikutnya');
+
+      TESTIMONIALS.forEach(t => {
+        const slide = el('div', 'shrink-0', '');
+        const card = el('figure', 'card h-full flex flex-col justify-between', '');
+        const top = el('div', '', '');
+        const stars = el('p', 'text-xl text-amber-400', '★'.repeat(t.rating) + '☆'.repeat(5 - t.rating));
+        stars.setAttribute('aria-label', `Rating ${t.rating} dari 5`);
+        top.append(stars, el('blockquote', 'mt-4 text-slate-600', `“${t.kutipan}”`));
+
+        const bottom = el('div', 'mt-6', '');
+        const initials = t.nama.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+        bottom.append(
+          el('div', 'grid h-11 w-11 place-items-center rounded-full bg-indigo-100 font-bold text-indigo-700', initials),
+          el('figcaption', 'mt-2 font-bold text-slate-900', t.nama),
+          el('p', 'text-sm text-slate-500', t.status)
+        );
+
+        card.append(top, bottom);
+        slide.append(card);
+        track.append(slide);
+      });
+
+      viewport.append(track);
+      wrapper.append(prevBtn, viewport, nextBtn);
+      grid.replaceWith(wrapper);
+
+      const emptyEl = document.getElementById('testimonial-empty');
+      if (emptyEl) emptyEl.remove();
+
+      let index = 0;
+      const getVisible = () => (window.innerWidth >= 1024 ? 3 : window.innerWidth >= 640 ? 2 : 1);
+
+      const updateSlider = () => {
+        const visible = getVisible();
+        const gapPx = 24;
+        const slideWidth = (viewport.clientWidth - gapPx * (visible - 1)) / visible;
+        Array.from(track.children).forEach(s => (s.style.width = `${slideWidth}px`));
+        const maxIndex = Math.max(0, TESTIMONIALS.length - visible);
+        if (index > maxIndex) index = 0;
+        if (index < 0) index = maxIndex;
+        track.style.transform = `translateX(-${index * (slideWidth + gapPx)}px)`;
+      };
+
+      const nextSlide = () => {
+        const maxIndex = Math.max(0, TESTIMONIALS.length - getVisible());
+        index = index >= maxIndex ? 0 : index + 1;
+        updateSlider();
+      };
+
+      const prevSlide = () => {
+        const maxIndex = Math.max(0, TESTIMONIALS.length - getVisible());
+        index = index <= 0 ? maxIndex : index - 1;
+        updateSlider();
+      };
+
+      nextBtn.addEventListener('click', nextSlide);
+      prevBtn.addEventListener('click', prevSlide);
+      window.addEventListener('resize', updateSlider);
+
+      // Auto-slide looping setiap 4 detik (berhenti sementara saat kursor di atas kartu)
+      let timer = setInterval(nextSlide, 4000);
+      wrapper.addEventListener('mouseenter', () => clearInterval(timer));
+      wrapper.addEventListener('mouseleave', () => (timer = setInterval(nextSlide, 4000)));
+
+      updateSlider();
+    }
+
+    // Menu mobile
+    const menuBtn = document.getElementById('menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    function setMenu(open) {
+      mobileMenu.classList.toggle('hidden', !open);
+      menuBtn.setAttribute('aria-expanded', open);
+      menuBtn.setAttribute('aria-label', open ? 'Tutup menu' : 'Buka menu');
+    }
+    menuBtn.addEventListener('click', () => setMenu(mobileMenu.classList.contains('hidden')));
+    mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+
+    // Modal
+    document.querySelectorAll('[data-open]').forEach(btn =>
+      btn.addEventListener('click', () => document.getElementById(btn.dataset.open).showModal()));
+    document.querySelectorAll('dialog').forEach(dialog => {
+      dialog.addEventListener('click', e => {
+        if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
+      });
+    });
+
+    // Embed form (dimuat hanya saat diminta)
+    const embedBtn = document.getElementById('embed-btn');
+    embedBtn.addEventListener('click', () => {
+      const box = document.getElementById('embed-box');
+      const frame = document.getElementById('form-frame');
+      const open = box.classList.toggle('hidden') === false;
+      if (open && !frame.src) frame.src = EMBED_URL;
+      embedBtn.setAttribute('aria-expanded', open);
+      embedBtn.textContent = open ? 'Sembunyikan Form' : 'Isi Form di Halaman Ini';
+    });
+
+    // Accordion FAQ
+    const faqButtons = document.querySelectorAll('.faq-btn');
+    faqButtons.forEach(btn => btn.addEventListener('click', () => {
+      const willOpen = btn.getAttribute('aria-expanded') !== 'true';
+      faqButtons.forEach(other => {
+        const open = other === btn && willOpen;
+        other.setAttribute('aria-expanded', open);
+        document.getElementById(other.getAttribute('aria-controls')).classList.toggle('hidden', !open);
+        other.querySelector('span').classList.toggle('rotate-45', open);
+      });
+    }));
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
